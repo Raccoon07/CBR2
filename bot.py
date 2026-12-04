@@ -20,6 +20,7 @@ CATEGORIES = {
     "atm": ("🏧", "ATM"),
     "conteneur": ("📦", "CONTENEUR"),
     "cambriolage": ("🏠", "CAMBRIOLAGE"),
+    "Gofast": ("🏎️", "Gofast"),
 }
 
 
