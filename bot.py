@@ -9,6 +9,7 @@ from discord.ext import commands, tasks
 TOKEN = os.environ["DISCORD_TOKEN"]
 GUILD_ID = os.environ.get("GUILD_ID")  # optionnel : sync instantanée des commandes
 RESET_ROLE_ID = os.environ.get("RESET_ROLE_ID")  # optionnel : seul ce rôle (et les admins) peut reset
+NICK_PREFIX = os.environ.get("NICK_PREFIX", "OÉ C | ")  # préfixe ajouté aux pseudos des nouveaux
 COOLDOWN = 30 * 60  # 30 minutes
 STATE_FILE = "state.json"
 
@@ -147,7 +148,9 @@ def build_view(key: str, disabled: bool = False) -> discord.ui.View:
 # ---------- Bot ----------
 class CooldownBot(commands.Bot):
     def __init__(self):
-        super().__init__(command_prefix="!", intents=discord.Intents.default())
+        intents = discord.Intents.default()
+        intents.members = True  # à activer aussi sur le portail développeur
+        super().__init__(command_prefix="!", intents=intents)
 
     async def setup_hook(self):
         # Réenregistre les boutons pour qu'ils fonctionnent après un redémarrage
@@ -213,6 +216,22 @@ async def panel(interaction: discord.Interaction):
         )
         state[str(msg.id)] = entry
     save_state(state)
+
+
+@bot.event
+async def on_member_join(member: discord.Member):
+    if member.bot:
+        return
+    base = member.display_name
+    if base.startswith(NICK_PREFIX):
+        return
+    nickname = (NICK_PREFIX + base)[:32]  # Discord limite les pseudos à 32 caractères
+    try:
+        await member.edit(nick=nickname, reason="Pseudo automatique à l'arrivée")
+    except discord.Forbidden:
+        print(f"Impossible de renommer {member} (permissions / hiérarchie des rôles)")
+    except discord.HTTPException as e:
+        print(f"Erreur de renommage pour {member}: {e}")
 
 
 @bot.event
