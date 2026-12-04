@@ -10,6 +10,8 @@ TOKEN = os.environ["DISCORD_TOKEN"]
 GUILD_ID = os.environ.get("GUILD_ID")  # optionnel : sync instantanée des commandes
 RESET_ROLE_ID = os.environ.get("RESET_ROLE_ID")  # optionnel : seul ce rôle (et les admins) peut reset
 COOLDOWN = 30 * 60  # 30 minutes
+PING_DELAY = 5 * 60  # ping du lanceur 5 min après le lancement
+PING_LIFETIME = 30  # le message de ping se supprime après 30 secondes
 STATE_FILE = "state.json"
 
 # clé -> (emoji, titre affiché)
@@ -84,6 +86,8 @@ class CooldownButton(discord.ui.Button):
             )
 
         entry["ends_at"] = time.time() + COOLDOWN
+        entry["ping_at"] = time.time() + PING_DELAY
+        entry["pinged"] = False
         entry["by"] = interaction.user.id
         entry["by_name"] = interaction.user.display_name
         save_state(state)
@@ -128,6 +132,7 @@ class ResetButton(discord.ui.Button):
             )
 
         entry["ends_at"] = None
+        entry["ping_at"] = None
         save_state(state)
 
         await interaction.response.edit_message(
@@ -169,9 +174,27 @@ class CooldownBot(commands.Bot):
         changed = False
         for message_id, entry in list(state.items()):
             ends_at = entry.get("ends_at")
+
+            # Ping du lanceur (supprimé automatiquement après 30 s)
+            ping_at = entry.get("ping_at")
+            if ping_at and not entry.get("pinged") and ping_at <= time.time():
+                entry["pinged"] = True
+                changed = True
+                try:
+                    channel = self.get_channel(entry["channel_id"]) or await self.fetch_channel(
+                        entry["channel_id"]
+                    )
+                    await channel.send(
+                        f"<@{entry['by']}> GO",
+                        delete_after=PING_LIFETIME,
+                    )
+                except discord.HTTPException:
+                    pass
+
             if not ends_at or ends_at > time.time():
                 continue
             entry["ends_at"] = None
+            entry["ping_at"] = None
             changed = True
             try:
                 channel = self.get_channel(entry["channel_id"]) or await self.fetch_channel(
