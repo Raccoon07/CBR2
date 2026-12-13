@@ -20,7 +20,6 @@ CATEGORIES = {
     "atm": ("🏧", "ATM"),
     "conteneur": ("📦", "CONTENEUR"),
     "cambriolage": ("🏠", "CAMBRIOLAGE"),
-    "Gofast": ("🏎️", "Gofast"),
 }
 
 
@@ -186,7 +185,7 @@ class CooldownBot(commands.Bot):
                         entry["channel_id"]
                     )
                     await channel.send(
-                        f"<@{entry['by']}> GO",
+                        f"<@{entry['by']}> tu peux partir, la police ne viendra pas, il y a un caillou dans leurs chaussures",
                         delete_after=PING_LIFETIME,
                     )
                 except discord.HTTPException:
